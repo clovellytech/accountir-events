@@ -14,8 +14,17 @@ export interface SaleItem {
   unit_cost_cents: number
 }
 
-/** How money moves in/out for a sale or refund. */
-export type PaymentMethod = "cash" | "square" | "stripe"
+/** How money moves in/out for a sale or refund. `zelle` is a transfer straight
+ *  to the business's bank; `financing` is paid by the customer's lender, who
+ *  settles with the business later; `exchange` is credit from a returned item —
+ *  the refund of the old sale pays into it and the new sale draws it out. */
+export type PaymentMethod =
+  | "cash"
+  | "square"
+  | "stripe"
+  | "zelle"
+  | "financing"
+  | "exchange"
 
 /** One tender in a split-tender transaction (e.g. a Stripe deposit followed by
  *  the balance on Square in store). */

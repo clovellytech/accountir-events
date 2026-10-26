@@ -179,9 +179,9 @@ const result = await handler({
 | `items[].unit_price_cents` | number | yes | Retail price per unit |
 | `items[].unit_cost_cents` | number | yes | Cost per unit (for COGS) |
 | `payments` | Payment[] | yes* | Split tender — `{ method, amount_cents }[]`; must sum to revenue + tax |
-| `payments[].method` | string | yes | `"cash"`, `"square"`, or `"stripe"` |
+| `payments[].method` | string | yes | `"cash"`, `"square"`, `"stripe"`, `"zelle"`, `"financing"`, or `"exchange"` |
 | `payments[].amount_cents` | number | yes | Amount on this method |
-| `payment_method` | string | yes* | *Legacy* single method (`"cash"`/`"square"`/`"stripe"`). Provide this **or** `payments` |
+| `payment_method` | string | yes* | *Legacy* single method (`"cash"`/`"square"`/`"stripe"`/`"zelle"`/`"financing"`/`"exchange"`). Provide this **or** `payments` |
 | `tax_collected_cents` | number | no | Sales tax in cents |
 
 \*Provide either `payments` (preferred, supports split tender) or the legacy single `payment_method`.
