@@ -178,15 +178,16 @@ const result = await handler({
 | `items[].qty` | number | yes | Quantity sold |
 | `items[].unit_price_cents` | number | yes | Retail price per unit |
 | `items[].unit_cost_cents` | number | yes | Cost per unit (for COGS) |
+| `items[].kind` | string | no | `"gift_card"` for a gift card being sold; omit for ordinary items |
 | `payments` | Payment[] | yes* | Split tender — `{ method, amount_cents }[]`; must sum to revenue + tax |
-| `payments[].method` | string | yes | `"cash"`, `"square"`, `"stripe"`, `"zelle"`, `"financing"`, or `"exchange"` |
+| `payments[].method` | string | yes | `"cash"`, `"square"`, `"stripe"`, `"zelle"`, `"financing"`, `"exchange"`, `"gift_card"`, or `"store_credit"` |
 | `payments[].amount_cents` | number | yes | Amount on this method |
-| `payment_method` | string | yes* | *Legacy* single method (`"cash"`/`"square"`/`"stripe"`/`"zelle"`/`"financing"`/`"exchange"`). Provide this **or** `payments` |
+| `payment_method` | string | yes* | *Legacy* single method (any `payments[].method` value). Provide this **or** `payments` |
 | `tax_collected_cents` | number | no | Sales tax in cents |
 
 \*Provide either `payments` (preferred, supports split tender) or the legacy single `payment_method`.
 
-Posts: **DR** each payment method's account · **CR** sales revenue · **CR** sales tax payable (if any); **DR** COGS / **CR** inventory when items carry a cost.
+Posts: **DR** each payment method's account · **CR** sales revenue · **CR** sales tax payable (if any); **DR** COGS / **CR** inventory when items carry a cost. Gift card items credit the gift card liability instead of revenue (see below).
 
 ### Refund
 
@@ -202,12 +203,25 @@ A refund or return — the reverse of a sale. The returned revenue is booked aga
 | `items[].qty` | number | yes | Quantity returned |
 | `items[].unit_price_cents` | number | yes | Refunded price per unit (drives the contra-revenue) |
 | `items[].unit_cost_cents` | number | yes | Cost per unit (drives restock / COGS reversal) |
+| `items[].kind` | string | no | `"gift_card"` for a sold gift card being refunded; omit for ordinary items |
 | `payments` | Payment[] | yes* | Split tender the refund is returned across; must sum to revenue + tax |
 | `payment_method` | string | yes* | *Legacy* single method the money is returned via. Provide this **or** `payments` |
 | `tax_refunded_cents` | number | no | Sales tax refunded, in cents |
 | `restock` | boolean | no | Put items back in inventory. Defaults to `true` |
 
-Posts: **DR** refunds (returned revenue) · **CR** each payment method's account · **DR** sales tax payable (if any); **DR** inventory / **CR** COGS when `restock` and items carry a cost. Restock lines only post when items have a non-zero `unit_cost_cents`, so a goodwill refund just reverses revenue and tax.
+Posts: **DR** refunds (returned revenue) · **CR** each payment method's account · **DR** sales tax payable (if any); **DR** inventory / **CR** COGS when `restock` and items carry a cost. Restock lines only post when items have a non-zero `unit_cost_cents`, so a goodwill refund just reverses revenue and tax. Gift card items debit the gift card liability instead of refunds (see below).
+
+### Gift cards and store credit
+
+Both are liabilities: value the business holds on a customer's behalf. Accountir maps them to `pos_gift_card` and `pos_store_credit`.
+
+- **Selling a gift card** — a sale item with `kind: "gift_card"`. Its price credits the gift card liability, not revenue. It must carry no cost (`unit_cost_cents: 0`) and no tax. A $50 card bought on Square posts **DR** Square 50 · **CR** gift cards 50.
+- **Paying with a gift card** — a payment with `method: "gift_card"`: **DR** gift cards · **CR** revenue. Revenue is earned when the card is spent.
+- **Paying with store credit** — `method: "store_credit"`: **DR** store credit · **CR** revenue.
+- **Refunding to store credit** — a refund with `method: "store_credit"`: **DR** refunds · **CR** store credit.
+- **Refunding a gift card that was sold** — a refund item with `kind: "gift_card"`: **DR** gift cards · **CR** the payment method. The sale booked no revenue for the card, so nothing goes through refunds.
+
+A sale or refund made up only of gift card items posts no revenue or refunds line at all.
 
 ### Purchase Order
 

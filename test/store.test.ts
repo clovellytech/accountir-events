@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import { MemoryEventStore } from "../src/store.js"
 import type {
   SaleEvent,
+  RefundEvent,
   PurchaseOrderEvent,
   GoodsReceivedEvent,
   InventoryAdjustmentEvent,
@@ -137,5 +138,37 @@ describe("MemoryEventStore", () => {
 
     const result = await store.list({ since: "nonexistent" })
     expect(result.events).toHaveLength(2)
+  })
+
+  it("carries gift card items and gift card / store credit tenders unchanged", async () => {
+    const store = new MemoryEventStore()
+    const giftSale: SaleEvent = {
+      date: "2026-11-25",
+      reference: "POS-GC-1",
+      items: [
+        {
+          name: "Gift card sold",
+          qty: 1,
+          unit_price_cents: 5000,
+          unit_cost_cents: 0,
+          kind: "gift_card",
+        },
+      ],
+      payments: [
+        { method: "gift_card", amount_cents: 3000 },
+        { method: "store_credit", amount_cents: 2000 },
+      ],
+    }
+    const toCredit: RefundEvent = {
+      date: "2026-11-25",
+      items: [
+        { name: "Tube", qty: 1, unit_price_cents: 1000, unit_cost_cents: 400 },
+      ],
+      payment_method: "store_credit",
+    }
+    const e1 = await store.append("sale", giftSale)
+    const e2 = await store.append("refund", toCredit)
+    expect(e1.data).toEqual(giftSale)
+    expect(e2.data).toEqual(toCredit)
   })
 })

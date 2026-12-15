@@ -7,17 +7,28 @@ export type AccountirEventType =
 
 // -- Sale --
 
+/** What a sale or refund line is, when it isn't ordinary merchandise or
+ *  service. A string union so later kinds can be added without a shape change. */
+export type SaleItemKind = "gift_card"
+
 export interface SaleItem {
   name: string
   qty: number
   unit_price_cents: number
   unit_cost_cents: number
+  /** What the line is, when it isn't ordinary merchandise or service.
+   *  `gift_card`: selling (or, on a refund, refunding) a gift card. Its price is
+   *  money held for the cardholder, not revenue, and it carries no cost or tax. */
+  kind?: SaleItemKind
 }
 
 /** How money moves in/out for a sale or refund. `zelle` is a transfer straight
  *  to the business's bank; `financing` is paid by the customer's lender, who
  *  settles with the business later; `exchange` is credit from a returned item —
- *  the refund of the old sale pays into it and the new sale draws it out. */
+ *  the refund of the old sale pays into it and the new sale draws it out.
+ *  `gift_card` is paying with a gift card the business sold, which spends down
+ *  what it owes the cardholder; `store_credit` is credit the business holds for
+ *  a customer — a refund can be returned into it, and a sale can draw it out. */
 export type PaymentMethod =
   | "cash"
   | "square"
@@ -25,6 +36,8 @@ export type PaymentMethod =
   | "zelle"
   | "financing"
   | "exchange"
+  | "gift_card"
+  | "store_credit"
 
 /** One tender in a split-tender transaction (e.g. a Stripe deposit followed by
  *  the balance on Square in store). */
