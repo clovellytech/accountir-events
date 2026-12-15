@@ -4,6 +4,7 @@ export type AccountirEventType =
   | "purchase_order"
   | "goods_received"
   | "inventory_adjustment"
+  | "liability_adjustment"
 
 // -- Sale --
 
@@ -146,6 +147,32 @@ export interface InventoryAdjustmentEvent {
   items: AdjustmentItem[]
 }
 
+// -- Liability Adjustment --
+
+/** A balance the business holds for customers. */
+export type Liability = "gift_card" | "store_credit"
+
+/** Why a balance moved outside a sale or refund.
+ *  `adjustment`: a manager's correction. `referral`: a reward credited for
+ *  referring a friend (negative when it is taken back). `void`: a gift card
+ *  cancelled outside a refund, for example one that turned out to be fraud. */
+export type LiabilityAdjustmentReason = "adjustment" | "referral" | "void"
+
+/**
+ * A gift card or store credit balance that changed with no sale or refund
+ * behind it. Sales and refunds already move these balances; this covers
+ * everything else, so the books keep agreeing with what customers hold.
+ */
+export interface LiabilityAdjustmentEvent {
+  date: string
+  reference?: string
+  memo?: string
+  liability: Liability
+  /** Signed: positive raises what the business owes, negative lowers it. */
+  amount_cents: number
+  reason: LiabilityAdjustmentReason
+}
+
 // -- Event data union --
 
 export type AccountirEventData =
@@ -154,6 +181,7 @@ export type AccountirEventData =
   | PurchaseOrderEvent
   | GoodsReceivedEvent
   | InventoryAdjustmentEvent
+  | LiabilityAdjustmentEvent
 
 // -- Stored event envelope --
 

@@ -6,6 +6,7 @@ import type {
   PurchaseOrderEvent,
   GoodsReceivedEvent,
   InventoryAdjustmentEvent,
+  LiabilityAdjustmentEvent,
 } from "../src/types.js"
 
 const sale: SaleEvent = {
@@ -170,5 +171,19 @@ describe("MemoryEventStore", () => {
     const e2 = await store.append("refund", toCredit)
     expect(e1.data).toEqual(giftSale)
     expect(e2.data).toEqual(toCredit)
+  })
+
+  it("carries a liability adjustment unchanged", async () => {
+    const store = new MemoryEventStore()
+    const clawback: LiabilityAdjustmentEvent = {
+      date: "2026-12-01",
+      reference: "SCADJ-1",
+      liability: "store_credit",
+      amount_cents: -2500,
+      reason: "referral",
+    }
+    const e = await store.append("liability_adjustment", clawback)
+    expect(e.type).toBe("liability_adjustment")
+    expect(e.data).toEqual(clawback)
   })
 })

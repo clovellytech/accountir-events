@@ -269,6 +269,21 @@ Inventory arrives from a vendor. Creates a journal entry (DR inventory / CR acco
 | `items[].unit_cost_cents` | number | yes | Cost per unit for valuation |
 | `items[].reason` | string | no | e.g. `"shrinkage"`, `"damaged"` |
 
+### Liability Adjustment
+
+A gift card or store credit balance that changed with no sale or refund behind it. Sales and refunds already move these balances, so never send one of these for them as well.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `date` | string | yes | `YYYY-MM-DD` |
+| `reference` | string | no | Unique ID for idempotency |
+| `memo` | string | no | Description |
+| `liability` | string | yes | `"gift_card"` or `"store_credit"` |
+| `amount_cents` | number | yes | Signed and non-zero: positive raises what the business owes, negative lowers it |
+| `reason` | string | yes | `"adjustment"` (a manager's correction), `"referral"` (a referral reward, negative when taken back), or `"void"` (a gift card cancelled outside a refund; always negative) |
+
+Posts, when positive: **DR** referral rewards (for `referral`) or balance adjustments (otherwise) · **CR** the liability. A negative amount posts the reverse.
+
 ## API endpoint
 
 The served endpoint responds to:
