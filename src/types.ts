@@ -5,6 +5,7 @@ export type AccountirEventType =
   | "goods_received"
   | "inventory_adjustment"
   | "liability_adjustment"
+  | "event_voided"
 
 // -- Sale --
 
@@ -173,6 +174,22 @@ export interface LiabilityAdjustmentEvent {
   reason: LiabilityAdjustmentReason
 }
 
+/**
+ * Undo events sent earlier: the thing they recorded was cancelled at the
+ * source (a stock receipt voided, say). Name the events by their `id`; the
+ * consumer reverses whatever each one booked. Events it never booked, or
+ * already reversed, are passed over, so sending this twice is harmless.
+ */
+export interface EventVoidedEvent {
+  date: string
+  reference?: string
+  memo?: string
+  /** The `id`s of the events to undo, as they were served. */
+  event_ids: string[]
+  /** Why, in words, for the books' audit trail. */
+  reason?: string
+}
+
 // -- Event data union --
 
 export type AccountirEventData =
@@ -182,6 +199,7 @@ export type AccountirEventData =
   | GoodsReceivedEvent
   | InventoryAdjustmentEvent
   | LiabilityAdjustmentEvent
+  | EventVoidedEvent
 
 // -- Stored event envelope --
 

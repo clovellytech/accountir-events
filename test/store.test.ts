@@ -7,6 +7,7 @@ import type {
   GoodsReceivedEvent,
   InventoryAdjustmentEvent,
   LiabilityAdjustmentEvent,
+  EventVoidedEvent,
 } from "../src/types.js"
 
 const sale: SaleEvent = {
@@ -185,5 +186,24 @@ describe("MemoryEventStore", () => {
     const e = await store.append("liability_adjustment", clawback)
     expect(e.type).toBe("liability_adjustment")
     expect(e.data).toEqual(clawback)
+  })
+
+  it("carries an event_voided naming the events it undoes", async () => {
+    const store = new MemoryEventStore()
+    const received = await store.append("goods_received", {
+      date: "2026-12-10",
+      reference: "RCV-1",
+      supplier: "PDW",
+      items: [{ name: "Fenders", qty: 2, unit_cost_cents: 4150 }],
+    })
+    const voided: EventVoidedEvent = {
+      date: "2026-12-11",
+      reference: "RCVVOID-1",
+      event_ids: [received.id],
+      reason: "Receipt voided",
+    }
+    const e = await store.append("event_voided", voided)
+    expect(e.type).toBe("event_voided")
+    expect(e.data).toEqual(voided)
   })
 })

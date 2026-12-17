@@ -284,6 +284,20 @@ A gift card or store credit balance that changed with no sale or refund behind i
 
 Posts, when positive: **DR** referral rewards (for `referral`) or balance adjustments (otherwise) · **CR** the liability. A negative amount posts the reverse.
 
+### Event Voided
+
+Undoes events sent earlier, because what they recorded was cancelled at the source (for example a stock receipt voided after it was entered). Send it once, naming every event it undoes.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `date` | string | yes | `YYYY-MM-DD`, the day it was cancelled |
+| `reference` | string | no | Unique ID for idempotency |
+| `memo` | string | no | Description |
+| `event_ids` | string[] | yes | The `id`s of the events to undo, as served |
+| `reason` | string | no | Why, for the audit trail |
+
+For each event named, accountir reverses what it booked: an unpaid bill is voided, a paid (or part-paid) bill is reversed with an entry of its own (**DR** the payable · **CR** what the bill debited), and any other entry is voided. An event it never booked, or already reversed, is passed over. If the original and its void arrive in the same sync, neither posts.
+
 ## API endpoint
 
 The served endpoint responds to:
