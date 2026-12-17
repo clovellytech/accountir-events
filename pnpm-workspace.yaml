@@ -1,1 +1,2 @@
-approveBuilds: esbuild
+allowBuilds:
+  esbuild: true
